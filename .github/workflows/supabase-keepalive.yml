@@ -29,14 +29,20 @@ jobs:
           SUPABASE_URL="$(node -e 'const fs=require("fs");const s=fs.readFileSync("config.js","utf8");const m=s.match(/supabaseUrl:\s*"([^"]+)"/);if(!m)process.exit(1);process.stdout.write(m[1]);')"
           SUPABASE_KEY="$(node -e 'const fs=require("fs");const s=fs.readFileSync("config.js","utf8");const m=s.match(/supabaseAnonKey:\s*"([^"]+)"/);if(!m)process.exit(1);process.stdout.write(m[1]);')"
 
-          HTTP_CODE="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+          RESPONSE_FILE="$(mktemp)"
+          HTTP_CODE="$(curl --silent --show-error --output "${RESPONSE_FILE}" --write-out "%{http_code}" \
             --retry 3 --retry-all-errors --max-time 20 \
             --header "apikey: ${SUPABASE_KEY}" \
+            --header "Accept: application/json" \
             "${SUPABASE_URL}/rest/v1/stock?select=variety&limit=1")"
 
           if [ "${HTTP_CODE}" != "200" ]; then
-            echo "Supabase respondió con HTTP ${HTTP_CODE}"
+            echo "Supabase respondió con HTTP ${HTTP_CODE}. Detalle:"
+            cat "${RESPONSE_FILE}"
+            rm -f "${RESPONSE_FILE}"
             exit 1
           fi
+
+          rm -f "${RESPONSE_FILE}"
 
           echo "Supabase responde correctamente (HTTP 200). No se han modificado datos."
