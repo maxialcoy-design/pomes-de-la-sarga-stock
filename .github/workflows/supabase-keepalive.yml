@@ -32,17 +32,18 @@ jobs:
           RESPONSE_FILE="$(mktemp)"
           HTTP_CODE="$(curl --silent --show-error --output "${RESPONSE_FILE}" --write-out "%{http_code}" \
             --retry 3 --retry-all-errors --max-time 20 \
+            --request POST \
             --header "apikey: ${SUPABASE_KEY}" \
-            --header "Accept: application/json" \
-            "${SUPABASE_URL}/rest/v1/stock?select=variety&limit=1")"
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            "${SUPABASE_URL}/rest/v1/rpc/keepalive")"
 
           if [ "${HTTP_CODE}" != "200" ]; then
-            echo "Supabase respondió con HTTP ${HTTP_CODE}. Detalle:"
+            echo "La función keepalive respondió con HTTP ${HTTP_CODE}. Detalle:"
             cat "${RESPONSE_FILE}"
             rm -f "${RESPONSE_FILE}"
             exit 1
           fi
 
           rm -f "${RESPONSE_FILE}"
-
-          echo "Supabase responde correctamente (HTTP 200). No se han modificado datos."
+          echo "Supabase responde correctamente mediante RPC (HTTP 200). No se han consultado ni modificado tablas de inventario."
