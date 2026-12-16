@@ -1,0 +1,43 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: true
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Supabase database
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Read the public project URL and publishable key from the existing app config.
+          SUPABASE_URL="$(node -e 'const fs=require("fs");const s=fs.readFileSync("config.js","utf8");const m=s.match(/supabaseUrl:\s*"([^"]+)"/);if(!m)process.exit(1);process.stdout.write(m[1]);')"
+          SUPABASE_KEY="$(node -e 'const fs=require("fs");const s=fs.readFileSync("config.js","utf8");const m=s.match(/supabaseAnonKey:\s*"([^"]+)"/);if(!m)process.exit(1);process.stdout.write(m[1]);')"
+
+          HTTP_CODE="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            --retry 3 --retry-all-errors --max-time 20 \
+            --header "apikey: ${SUPABASE_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_KEY}" \
+            "${SUPABASE_URL}/rest/v1/stock?select=variety&limit=1")"
+
+          if [ "${HTTP_CODE}" != "200" ]; then
+            echo "Supabase respondió con HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+          echo "Supabase responde correctamente (HTTP 200). No se han modificado datos."
