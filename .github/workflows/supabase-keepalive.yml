@@ -32,7 +32,6 @@ jobs:
           HTTP_CODE="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
             --retry 3 --retry-all-errors --max-time 20 \
             --header "apikey: ${SUPABASE_KEY}" \
-            --header "Authorization: Bearer ${SUPABASE_KEY}" \
             "${SUPABASE_URL}/rest/v1/stock?select=variety&limit=1")"
 
           if [ "${HTTP_CODE}" != "200" ]; then
